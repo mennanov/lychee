@@ -1,3 +1,4 @@
+<!-- <block same-as="Cargo.toml:workspace-version" same-as-pattern="lychee-v(?P<value>[\d.]+)"> -->
 # Lychee Pre-commit Hooks
 
 This repository provides three pre-commit hook options for lychee link checking:
@@ -76,3 +77,4 @@ repos:
 **"Executable `lychee` not found"**: Use the default `lychee` hook (not `lychee-system`) for auto-installation.
 
 **Tag format issues**: Ensure you're using `lychee-v*` format, not `v*` format for versions after 0.15.1.
+<!-- </block> -->
