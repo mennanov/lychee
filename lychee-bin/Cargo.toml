@@ -13,11 +13,6 @@ version.workspace = true
 rust-version = "1.89.0"
 
 [dependencies]
-# NOTE: We need to specify the version of lychee-lib here because crates.io
-# requires all dependencies to have a version number.
-lychee-lib = { path = "../lychee-lib", version = "0.24.2", default-features = false }
-
-# <block keep-sorted keep-sorted-pattern="^(?P<value>[\w-]+)\s*=">
 anyhow = "1.0.102"
 assert-json-diff = "2.0.2"
 clap = { version = "4.6.1", features = ["env", "derive", "cargo", "string"] }
@@ -36,6 +31,9 @@ humantime = "2.3.0"
 humantime-serde = "1.1.1"
 indicatif = "0.18.4"
 log = "0.4.31"
+# NOTE: We need to specify the version of lychee-lib here because crates.io
+# requires all dependencies to have a version number.
+lychee-lib = { path = "../lychee-lib", version = "0.24.2", default-features = false }
 numeric-sort = "0.1.5"
 quick-junit = "0.8.0"
 regex = "1.12.2"
@@ -58,10 +56,8 @@ tokio = { version = "1.52.3", features = ["full"] }
 tokio-stream = "0.1.18"
 toml = "1.1.2"
 url = "2.5.8"
-# </block>
 
 [dev-dependencies]
-# <block keep-sorted keep-sorted-pattern="^(?P<value>[\w-]+)\s*=">
 assert_cmd = "2.2.2"
 cookie_store = "0.22.1"
 jsonschema = { version = "0.60.0", default-features = false }
@@ -77,7 +73,6 @@ tracing-subscriber = { version = "0.3.23", default-features = false, features = 
 ] }
 uuid = { version = "1.23.2", features = ["v4"] }
 wiremock = "0.6.5"
-# </block>
 
 [features]
 

@@ -30,6 +30,9 @@ ask for some early feedback by creating an issue yourself and asking for feedbac
    We provide a few `make` targets to make this easier:
    - `make lint` runs `cargo clippy` on all crates
    - `make help` lists all available targets
+
+   CI also runs [blockwatch](https://github.com/mennanov/blockwatch), which checks that
+   facts repeated across the repository stay in sync. Its rules are in `blockwatch.toml`.
 4. Push your changes to your fork and create a pull request.
 
 ## Thanks!

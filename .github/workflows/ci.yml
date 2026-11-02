@@ -28,7 +28,7 @@ jobs:
   blockwatch:
     runs-on: ubuntu-latest
     steps:
-      - uses: mennanov/blockwatch-action@v1
+      - uses: mennanov/blockwatch-action@v1.1.31
 
   test:
     runs-on: ubuntu-latest
