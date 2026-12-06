@@ -1,0 +1,156 @@
+# Project-wide settings and declarative synchronization rules for https://github.com/mennanov/blockwatch
+
+# Fixtures are link-checker test data, not project docs. They can hold arbitrary
+# markup that must never be read as blockwatch rules.
+ignore = [
+    "fixtures/**",
+]
+
+# Workspace version synchronization across packages, manifests, and documentation.
+# release-plz only bumps the Cargo manifests. Its release PR has to bump the docker
+# tag and the two docs by hand, or this check fails.
+[[block]]
+target = "Cargo.toml#/workspace/package/version"
+name = "workspace-version"
+
+[[block]]
+target = "lychee-bin/Cargo.toml#/dependencies/lychee-lib/version"
+same-as = "Cargo.toml:workspace-version"
+
+[[block]]
+target = ".pre-commit-hooks.yaml#/~[id=lychee-docker]/entry"
+same-as = "Cargo.toml:workspace-version"
+same-as-pattern = ':(?P<value>.+)'
+
+[[block]]
+target = "README.md#/Pre-commit Usage"
+same-as = "Cargo.toml:workspace-version"
+same-as-pattern = 'lychee-v(?P<value>[\d.]+)'
+
+# The whole page, as it shows the version several times. "rev: v..." is the example
+# of the wrong tag format, and it must show the current version as well.
+[[block]]
+target = "docs/PRE_COMMIT.md"
+same-as = "Cargo.toml:workspace-version"
+same-as-pattern = '(?:lychee-|rev: )v(?P<value>[\d.]+)'
+
+# MSRV (Minimum Supported Rust Version) synchronization across workspace crates.
+# All crates must promise the same MSRV. lychee-lib, the published library, is the
+# reference the others are compared against.
+# `target-if` picks every crate that sets a `rust-version`, so a new crate is checked
+# too, as soon as it declares one.
+[[block]]
+target = "**/Cargo.toml#/package/rust-version"
+target-if = { symbols = ["#/package/rust-version"] }
+same-as = "lychee-lib/Cargo.toml#/package/rust-version"
+
+# The binary built in the `builder` stage links against that stage's glibc, so the
+# runtime stage must use the same Debian release: `rust:trixie` and `debian:trixie-slim`.
+[[block]]
+target = "Dockerfile#/1"
+same-as = "Dockerfile#/builder"
+same-as-pattern = '^[\w.-]+:(?P<value>[a-z]+)'
+
+# The example config documents every key of the config file, and only those. The
+# schema is generated from the `Config` struct, and a test keeps it up to date.
+# Both sides are reduced to their top-level keys.
+[[block]]
+target = "lychee.example.toml"
+same-as = "docs/schema.json#/properties"
+same-as-symbols = "paths"
+same-as-pattern = '^/(?P<value>[^/]+)'
+
+# The same for the per-host settings under `[hosts."..."]`.
+[[block]]
+target = "lychee.example.toml#/hosts/blog.example.com"
+same-as = "docs/schema.json#/definitions/HostConfig/properties"
+same-as-symbols = "paths"
+same-as-pattern = '^/(?P<value>[^/]+)'
+
+# Exit codes synchronization: README vs generated man page vs the enum.
+[[block]]
+target = "README.md#/Commandline usage/Exit codes"
+same-as = "lychee-bin/src/commands/generate.rs#/EXIT_CODE_SECTION"
+
+[[block]]
+target = "lychee-bin/src/commands/generate.rs#/EXIT_CODE_SECTION"
+same-as = "lychee-bin/src/main.rs:exit-codes"
+same-as-pattern = '^(?P<value>\d+)'
+
+[[block]]
+target = "lychee-bin/src/main.rs#/ExitCode"
+name = "exit-codes"
+same-as-pattern = '= (?P<value>\d+)'
+
+# Supported file formats. The `Display` impl is the source: it's a `match`, so the
+# compiler forces every new `FileType` to appear in it. "plaintext" is lowercase on
+# purpose, as the README describes it as the fallback rather than a format.
+[[block]]
+target = "README.md"
+target-pattern = 'lychee supports (?P<value>.+) file formats\.'
+same-as = "lychee-lib/src/types/file.rs:file-types"
+same-as-format = "flat"
+same-as-pattern = '(?P<value>[A-Z]\w+)'
+
+[[block]]
+target = "lychee-lib/src/types/file.rs"
+target-pattern = '(?s)impl std::fmt::Display for FileType \{(?P<value>.*?)\n\}'
+name = "file-types"
+same-as-pattern = 'write!\(f, "(?P<value>[A-Z]\w+)"\)'
+
+# Defaults that the `[default: ...]` test in lychee-bin can't see: they're documented
+# in lychee-bin or in docs/, but defined somewhere else.
+[[block]]
+target = "lychee-bin/src/config/mod.rs"
+target-pattern = 'per host \(default: (?P<value>\d+)\)'
+same-as = "lychee-lib/src/ratelimit/config.rs#/DEFAULT_CONCURRENCY"
+
+[[block]]
+target = "lychee-bin/src/config/mod.rs"
+target-pattern = 'same host \(default: (?P<value>\d+)ms\)'
+same-as = "lychee-lib/src/ratelimit/config.rs#/DEFAULT_REQUEST_INTERVAL"
+same-as-pattern = '(?P<value>\d+)'
+
+[[block]]
+target = "docs/TROUBLESHOOTING.md"
+target-pattern = 'is set to (?P<value>\d+) by default'
+same-as = "lychee-bin/src/config/mod.rs:default-max-concurrency"
+
+[[block]]
+target = "lychee-bin/src/config/mod.rs"
+target-pattern = 'DEFAULT_MAX_CONCURRENCY: NonZeroUsize = NonZeroUsize::new\((?P<value>\d+)\)'
+name = "default-max-concurrency"
+
+# lychee avoids clap's default values and `long_help`. Write a getter function instead,
+# keep the field private and annotate the default value in the doc comment manually:
+# a test verifies that annotation. For long help, use doc comments together with
+# `verbatim_doc_comment`.
+[[block]]
+target = "lychee-bin/src/config/mod.rs#/LycheeOptions"
+line-pattern-forbidden = '\b(default_value\w*|long_help)\s*[=(]'
+
+[[block]]
+target = "lychee-bin/src/config/mod.rs#/Config"
+line-pattern-forbidden = '\b(default_value\w*|long_help)\s*[=(]'
+
+# Sorted lists. These cover the whole table or array, so an entry added at its end
+# is checked as well. benches/Cargo.toml is left out on purpose: it lists lychee-lib
+# first.
+[[block]]
+target = "{lychee-*,test-utils,examples/*}/Cargo.toml#/dependencies"
+keep-sorted = true
+keep-sorted-pattern = '^(?P<value>[\w-]+)\s*='
+
+[[block]]
+target = "lychee-*/Cargo.toml#/dev-dependencies"
+keep-sorted = true
+keep-sorted-pattern = '^(?P<value>[\w-]+)\s*='
+
+# Only for fixtures and generated assets: excluding a source directory would silently
+# switch off the typo check for real code.
+[[block]]
+target = "typos.toml#/files/extend-exclude"
+keep-sorted = true
+keep-sorted-pattern = '^"(?P<value>[^"]+)"'
+keep-unique = '^"(?P<value>[^"]+)"'
+line-pattern-forbidden = '^"(src|lychee-(bin|lib)/src)'

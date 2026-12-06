@@ -1063,34 +1063,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_no_clap_default_used() {
-        if Regex::new(r"(?ms)#\[arg\([^\]]*default_value")
-            .unwrap()
-            .is_match(&read_this_source_file())
-        {
-            panic!(
-                r"In lychee, we avoid clap's default values.
-Write a getter function instead, keep the field private and annotate the default value in the doc comment manually.
-The annotated default value is then verified with a test."
-            );
-        }
-    }
-
-    #[test]
-    fn test_no_clap_long_help_used() {
-        if Regex::new(r"(?ms)#\[arg\([^\]]*long_help")
-            .unwrap()
-            .is_match(&read_this_source_file())
-        {
-            panic!(
-                r"In lychee, we avoid clap's long_help.
-Instead use Rust's doc comments in combination with `verbatim_doc_comment`.
-This convention also simplifies our default value testing."
-            );
-        }
-    }
-
-    #[test]
     fn test_default_values() {
         let contents = read_this_source_file();
 
