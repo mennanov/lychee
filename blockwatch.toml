@@ -37,9 +37,35 @@ same-as-pattern = '(?:lychee-|rev: )v(?P<value>[\d.]+)'
 # MSRV (Minimum Supported Rust Version) synchronization across workspace crates.
 # All crates must promise the same MSRV. lychee-lib, the published library, is the
 # reference the others are compared against.
+# `target-if` picks every crate that sets a `rust-version`, so a new crate is checked
+# too, as soon as it declares one.
 [[block]]
-target = "{lychee-bin,test-utils}/Cargo.toml#/package/rust-version"
+target = "**/Cargo.toml#/package/rust-version"
+target-if = { symbols = ["#/package/rust-version"] }
 same-as = "lychee-lib/Cargo.toml#/package/rust-version"
+
+# The binary built in the `builder` stage links against that stage's glibc, so the
+# runtime stage must use the same Debian release: `rust:trixie` and `debian:trixie-slim`.
+[[block]]
+target = "Dockerfile#/1"
+same-as = "Dockerfile#/builder"
+same-as-pattern = '^[\w.-]+:(?P<value>[a-z]+)'
+
+# The example config documents every key of the config file, and only those. The
+# schema is generated from the `Config` struct, and a test keeps it up to date.
+# Both sides are reduced to their top-level keys.
+[[block]]
+target = "lychee.example.toml"
+same-as = "docs/schema.json#/properties"
+same-as-symbols = "paths"
+same-as-pattern = '^/(?P<value>[^/]+)'
+
+# The same for the per-host settings under `[hosts."..."]`.
+[[block]]
+target = "lychee.example.toml#/hosts/blog.example.com"
+same-as = "docs/schema.json#/definitions/HostConfig/properties"
+same-as-symbols = "paths"
+same-as-pattern = '^/(?P<value>[^/]+)'
 
 # Exit codes synchronization: README vs generated man page vs the enum.
 [[block]]
@@ -108,9 +134,10 @@ target = "lychee-bin/src/config/mod.rs#/Config"
 line-pattern-forbidden = '\b(default_value\w*|long_help)\s*[=(]'
 
 # Sorted lists. These cover the whole table or array, so an entry added at its end
-# is checked as well.
+# is checked as well. benches/Cargo.toml is left out on purpose: it lists lychee-lib
+# first.
 [[block]]
-target = "lychee-*/Cargo.toml#/dependencies"
+target = "{lychee-*,test-utils,examples/*}/Cargo.toml#/dependencies"
 keep-sorted = true
 keep-sorted-pattern = '^(?P<value>[\w-]+)\s*='
 
